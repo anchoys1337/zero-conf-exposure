@@ -52,7 +52,12 @@ THEMES = {
     },
 }
 
-FONT = 'system-ui,-apple-system,"Segoe UI",sans-serif'
+# Deliberately plain. GitHub renders repository SVGs through a strict allowlist and
+# refuses anything it cannot re-serialise cleanly, so this file avoids nested quotes
+# inside attributes, ARIA wiring, element ids and character entities. system-ui
+# already resolves to Segoe UI on Windows and to the platform face elsewhere, so
+# spelling out a font stack would buy nothing and reintroduce the quoting problem.
+FONT = "system-ui, sans-serif"
 
 WIDTH = 760
 PAD = 18
@@ -89,10 +94,9 @@ def render_verdict_chart(summary, mode="light"):
 
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" '
-        f'viewBox="0 0 {WIDTH} {height}" role="img" '
-        f'aria-labelledby="chart-title chart-desc" font-family=\'{FONT}\'>',
-        f"<title id=\"chart-title\">Replacement episodes by verdict</title>",
-        f'<desc id="chart-desc">Of {total:,} replacement episodes, '
+        f'viewBox="0 0 {WIDTH} {height}" font-family="{FONT}">',
+        "<title>Replacement episodes by verdict</title>",
+        f"<desc>Of {total:,} replacement episodes, "
         + ", ".join(f"{count:,} were {name}" for name, count in rows)
         + ".</desc>",
         # An explicit surface, not a transparent background. The chart is referenced
@@ -135,8 +139,7 @@ def render_verdict_chart(summary, mode="light"):
         out.append(f'<path d="{_bar_path(BAR_X, y, width, BAR_HEIGHT, 4)}" fill="{colour}"/>')
         out.append(
             f'<text x="{BAR_X + width + 8:.1f}" y="{y + 14}" font-size="12.5" '
-            f'fill="{theme["secondary"]}" font-variant-numeric="tabular-nums">'
-            f"{count:,} &#183; {share:.1f}%</text>"
+            f'fill="{theme["secondary"]}">{count:,} ({share:.1f}%)</text>'
         )
 
     baseline_y = TOP + len(rows) * ROW_HEIGHT
