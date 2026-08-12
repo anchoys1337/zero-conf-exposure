@@ -95,7 +95,7 @@ The dataset produced by a real run is committed under `data/`, so every figure i
 From a single three-hour mainnet run in August 2026: 100,738 transactions observed,
 2,950 replacement episodes detected.
 
-![Replacement episodes by verdict](assets/verdicts.svg)
+![Replacement episodes by verdict](assets/verdicts.png)
 
 **3.58%** of payments were replaced at least once (95% CI 3.45–3.70%, n=82,509).
 
@@ -205,9 +205,10 @@ and continues.
 ## Tech stack
 
 - **Python 3**, developed and run on 3.14.
-- **[embit](https://pypi.org/project/embit/) 0.8.0** — the only third-party dependency,
-  used to parse raw transactions. The same library serves as the independent verifier in
-  the companion project.
+- **[embit](https://pypi.org/project/embit/) 0.8.0** — parses raw transactions. The same
+  library serves as the independent verifier in the companion project.
+- **[Pillow](https://pypi.org/project/pillow/)** — draws the findings chart. Used by the
+  reporting step only; the collector never imports it.
 - **The Bitcoin peer-to-peer protocol**, implemented directly against the standard
   library: message framing, checksums, compact integers, the version handshake, and
   inventory negotiation. No networking framework, no Bitcoin library for the wire format.

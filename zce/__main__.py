@@ -107,7 +107,6 @@ def cmd_collect(args):
 def cmd_report(args):
     import os
 
-    from zce.chart import render_verdict_chart
     from zce.report import render_findings, summarise_conflicts
 
     conn = db.connect(args.db)
@@ -125,11 +124,15 @@ def cmd_report(args):
     # relative path. Theme-specific images would need a <picture> element, and GitHub
     # leaves relative paths inside raw HTML unrewritten, so those links break.
     if summary["total"]:
-        os.makedirs(args.assets, exist_ok=True)
-        path = os.path.join(args.assets, "verdicts.svg")
-        with open(path, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(render_verdict_chart(summary, args.chart_mode))
-        print(f"Wrote {path}")
+        try:
+            from zce.chart import save_verdict_chart
+        except ImportError:
+            print("(!) Pillow is not installed; skipping the chart", file=sys.stderr)
+        else:
+            os.makedirs(args.assets, exist_ok=True)
+            path = os.path.join(args.assets, "verdicts.png")
+            save_verdict_chart(summary, path, args.chart_mode)
+            print(f"Wrote {path}")
 
     conn.close()
     print(f"Wrote {args.out} from {len(pairs)} recorded conflicts")

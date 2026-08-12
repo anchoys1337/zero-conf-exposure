@@ -12,7 +12,7 @@ dataset and can be regenerated from it.
 | Only the fee changed | 81.3% |
 | Left unjudged | 5.0% |
 
-![Replacement episodes by verdict](assets/verdicts.svg)
+![Replacement episodes by verdict](assets/verdicts.png)
 
 ## What this means
 

@@ -126,7 +126,7 @@ def render_findings(summary, run_rows, asset_base=ASSET_BASE):
             f"| Only the fee changed | {benign / total * 100:.1f}% |",
             f"| Left unjudged | {undecided / total * 100:.1f}% |",
             "",
-            f"![Replacement episodes by verdict]({asset_base}/verdicts.svg)",
+            f"![Replacement episodes by verdict]({asset_base}/verdicts.png)",
             "",
             "## What this means",
             "",
