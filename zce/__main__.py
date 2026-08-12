@@ -121,6 +121,33 @@ def cmd_report(args):
     return 0
 
 
+def cmd_export(args):
+    """Write a shareable copy holding only what the report needs.
+
+    The transactions table exists so an interrupted run can rebuild its outpoint
+    index; it is the bulk of the file and no figure depends on it. Dropping it makes
+    the dataset small enough to live in the repository while keeping every published
+    number reproducible."""
+    source = db.connect(args.db)
+    target = db.connect(args.out)
+    for table in ("runs", "conflicts"):
+        columns = [r[1] for r in source.execute(f"PRAGMA table_info({table})")]
+        placeholders = ",".join("?" * len(columns))
+        rows = source.execute(f"SELECT {','.join(columns)} FROM {table}").fetchall()
+        target.executemany(
+            f"INSERT OR REPLACE INTO {table} ({','.join(columns)})"
+            f" VALUES ({placeholders})",
+            rows,
+        )
+        print(f"copied {len(rows):,} rows from {table}")
+    target.commit()
+    target.execute("VACUUM")
+    target.close()
+    source.close()
+    print(f"Wrote {args.out}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="zce", description="Observe Bitcoin transaction replacements"
@@ -150,9 +177,22 @@ def main():
     collect.set_defaults(func=cmd_collect)
 
     report = sub.add_parser("report", help="write FINDINGS.md from a collected database")
-    report.add_argument("--db", default="data/observations.sqlite", help="database path")
+    # Defaults to the committed dataset so a fresh clone reproduces the published
+    # findings with no arguments; pass --db to report on your own collection.
+    report.add_argument(
+        "--db", default="data/replacements.sqlite", help="database path"
+    )
     report.add_argument("--out", default="FINDINGS.md", help="output path")
     report.set_defaults(func=cmd_report)
+
+    export = sub.add_parser(
+        "export", help="write a shareable database with only the report's inputs"
+    )
+    export.add_argument("--db", default="data/observations.sqlite", help="source path")
+    export.add_argument(
+        "--out", default="data/replacements.sqlite", help="destination path"
+    )
+    export.set_defaults(func=cmd_export)
 
     args = parser.parse_args()
     return args.func(args)

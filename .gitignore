@@ -7,11 +7,11 @@ __pycache__/
 venv/
 .venv/
 
-# local collection databases; the committed dataset under data/ is the exception
+# local collection databases; the exported dataset is the exception
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
-!data/observations.sqlite
+!data/replacements.sqlite
 
 .vscode/
 .idea/

@@ -92,13 +92,25 @@ The dataset produced by a real run is committed under `data/`, so every figure i
 
 ## Findings
 
-See [FINDINGS.md](FINDINGS.md), generated from the committed dataset by
-`python -m zce report`. It states the headline proportion with its 95% confidence
-interval and sample size, the full breakdown by verdict, the observed time between the
-original and its replacement, and the base rate of conflict across all transactions seen.
+From a single three-hour mainnet run in August 2026: 100,738 transactions observed,
+2,950 replacement episodes detected.
 
-Every proportion carries its sample size. At the volumes a few hours of observation
-produce, a bare percentage would claim more than the run supports.
+**3.58%** of payments were replaced at least once (95% CI 3.45–3.70%, n=82,509).
+
+Of the episodes whose effect could be determined, **15.2%** reduced or removed a payment
+to a recipient rather than merely raising the fee (95% CI 13.8–16.8%, n=2,266). Just
+under a quarter of episodes could not be determined either way; if every one of them fell
+to the same side, the figure would sit between 11.7% and 34.9%.
+
+Two things stand out beyond the headline. Replacement is overwhelmingly benign in
+intent — nearly two thirds of episodes are plain fee increases where no recipient loses
+anything. And replacement is not a single act: the median episode involved two
+replacements, over half involved more than one, and the longest chain ran to 165
+consecutive versions of one transaction.
+
+[FINDINGS.md](FINDINGS.md) has the full breakdown and is regenerated from the committed
+dataset by `python -m zce report`. Every proportion there carries its sample size and
+interval.
 
 ## Limitations
 
@@ -162,16 +174,31 @@ Collect. Runs until interrupted with Ctrl-C, or for a fixed period:
 python -m zce collect --note "mainnet, quiet evening"
 ```
 
-Generate the findings document from whatever has been collected:
+Regenerate the published findings from the committed dataset:
 
 ```bash
 python -m zce report
 ```
 
-Both commands accept `--db` to point at a different database. `collect` also takes
-`--peers` for the number of simultaneous connections, `--minutes` to stop automatically,
-and `--retention-hours` for how long a coin stays in the conflict index. Runs are
-resumable: pointing `collect` at an existing database rebuilds the index and continues.
+Report on your own collection instead, and shrink it for sharing:
+
+```bash
+python -m zce report --db data/observations.sqlite
+```
+
+```bash
+python -m zce export --db data/observations.sqlite --out data/replacements.sqlite
+```
+
+`export` keeps only what the report reads. A collection database also holds every
+transaction seen, which is needed to resume an interrupted run and is the bulk of the
+file; dropping it takes a three-hour run from 60 MB to 15 MB without changing a single
+published number.
+
+`collect` also takes `--peers` for the number of simultaneous connections, `--minutes` to
+stop automatically, and `--retention-hours` for how long a coin stays in the conflict
+index. Runs are resumable: pointing `collect` at an existing database rebuilds the index
+and continues.
 
 ## Tech stack
 

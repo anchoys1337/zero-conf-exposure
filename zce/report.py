@@ -25,24 +25,67 @@ HARMFUL_VERDICTS = (FULL_CANCEL, RECIPIENT_REDUCED)
 UNDECIDED_VERDICTS = (SOLE_OUTPUT_MOVED, UNCLEAR)
 
 
+def build_episodes(pairs):
+    """Collapse replacement chains into episodes.
+
+    A transaction bumped repeatedly produces one conflict record per bump, but it is
+    a single payment being replaced, not many. Counting each link separately lets a
+    handful of fee-bumping bots dominate the sample: in the first mainnet run the
+    longest chain ran to 165 replacements of one transaction. The unit of analysis is
+    therefore the episode, compared from the original that started it to the version
+    that ended it.
+
+    Returns a list of (original, final_replacement, replacement_count)."""
+    successor = {}
+    by_txid = {}
+    for original, replacement in pairs:
+        by_txid[original.txid] = original
+        by_txid[replacement.txid] = replacement
+        successor.setdefault(original.txid, replacement.txid)
+
+    successors = set(successor.values())
+    roots = [txid for txid in successor if txid not in successors]
+
+    episodes = []
+    for root in roots:
+        seen = {root}
+        current = root
+        steps = 0
+        while current in successor and successor[current] not in seen:
+            current = successor[current]
+            seen.add(current)
+            steps += 1
+        episodes.append((by_txid[root], by_txid[current], steps))
+    return episodes
+
+
 def summarise_conflicts(pairs):
-    """Classify every recorded pair and total up what the run found."""
+    """Classify every replacement episode and total up what the run found."""
+    episodes = build_episodes(pairs)
     verdicts = {name: 0 for name in VERDICT_ORDER}
     seconds = []
-    for original, replacement in pairs:
-        verdict, _detail = classify(original, replacement)
+    chain_lengths = []
+    unclear_from_inputs = 0
+    for original, final, steps in episodes:
+        verdict, detail = classify(original, final)
         verdicts[verdict] += 1
-        seconds.append(replacement.first_seen - original.first_seen)
+        if verdict == UNCLEAR and not detail["same_inputs"]:
+            unclear_from_inputs += 1
+        seconds.append(final.first_seen - original.first_seen)
+        chain_lengths.append(steps)
 
     undecided = sum(verdicts[name] for name in UNDECIDED_VERDICTS)
-    classified = len(pairs) - undecided
+    classified = len(episodes) - undecided
     harmful = sum(verdicts[name] for name in HARMFUL_VERDICTS)
     return {
         "verdicts": verdicts,
-        "total": len(pairs),
+        "total": len(episodes),
+        "edges": len(pairs),
         "classified": classified,
         "harmful": harmful,
         "undecided": undecided,
+        "unclear_from_inputs": unclear_from_inputs,
+        "chain_lengths": chain_lengths,
         "seconds_to_replacement": seconds,
     }
 
@@ -62,8 +105,8 @@ def render_findings(summary, run_rows):
         "",
         "## Headline",
         "",
-        "Of the replacements observed and classifiable, the share that reduced or",
-        "removed a payment to a recipient rather than merely raising the fee:",
+        "Of the replacement episodes observed and classifiable, the share that reduced",
+        "or removed a payment to a recipient rather than merely raising the fee:",
         "",
         f"    {format_proportion(harmful, classified)}",
         "",
@@ -75,7 +118,7 @@ def render_findings(summary, run_rows):
         sole = summary["verdicts"][SOLE_OUTPUT_MOVED]
         unclear = summary["verdicts"][UNCLEAR]
         lines += [
-            f"{undecided} of {total} replacements are left undecided: {sole} moved a",
+            f"{undecided} of {total} episodes are left undecided: {sole} moved a",
             f"lone output to a different address, and {unclear} could not be resolved",
             "from output arithmetic alone. Assigning all of them to one side or the",
             f"other bounds the figure between {low * 100:.1f}% and {high * 100:.1f}%.",
@@ -87,26 +130,61 @@ def render_findings(summary, run_rows):
             "excluded from it in both directions.",
             "",
         ]
+        if unclear:
+            from_inputs = summary["unclear_from_inputs"]
+            lines += [
+                f"Of the {unclear} unresolved episodes, {from_inputs} are unresolved",
+                "because the replacement spends a different set of coins than the",
+                "original. Wallets commonly add an input to cover a higher fee, and over",
+                "a chain of several bumps that becomes close to inevitable. Once the",
+                "input set changes, the fee can no longer be derived from the outputs and",
+                "the comparison loses its footing.",
+                "",
+            ]
 
     lines += [
         "## Breakdown",
         "",
-        "| Verdict | Count | Share of all conflicts |",
+        "| Verdict | Episodes | Share of all episodes |",
         "|---|---|---|",
     ]
     for name in VERDICT_ORDER:
         count = summary["verdicts"][name]
         share = f"{count / total * 100:.1f}%" if total else "n/a"
         lines.append(f"| `{name}` | {count} | {share} |")
-    lines += ["", f"Total conflicts observed: {total}", ""]
+    lines += ["", f"Total replacement episodes: {total}", ""]
+
+    chains = summary["chain_lengths"]
+    if chains:
+        repeated = sum(1 for n in chains if n > 1)
+        lines += [
+            "## Episodes, not replacements",
+            "",
+            f"The {total} episodes above are made up of {summary['edges']} individual",
+            "replacements. A transaction whose fee is bumped repeatedly produces one",
+            "record per bump while remaining a single payment, so the unit counted here",
+            "is the episode: the original that started a chain compared against the",
+            "version that ended it.",
+            "",
+            f"- replacements per episode, median: {statistics.median(chains):.0f}",
+            f"- replacements per episode, mean: {statistics.fmean(chains):.2f}",
+            f"- longest chain: {max(chains)}",
+            f"- episodes replaced more than once: {repeated} "
+            f"({repeated / total * 100:.1f}%)",
+            "",
+            "Counting each replacement separately would let a small number of automated",
+            "fee-bumpers dominate the sample.",
+            "",
+        ]
 
     seconds = summary["seconds_to_replacement"]
     if seconds:
         lines += [
             "## Time to replacement",
             "",
-            "Elapsed between first sighting of the original and arrival of the",
-            "replacement, as observed by this collector:",
+            "Elapsed between first sighting of the original and arrival of the version",
+            "that ended the episode. For a chain of several bumps this spans the whole",
+            "chain, not the first replacement:",
             "",
             f"- median: {statistics.median(seconds):.1f} s",
             f"- mean: {statistics.fmean(seconds):.1f} s",
@@ -131,16 +209,22 @@ def render_findings(summary, run_rows):
             )
         lines.append("")
         total_seen = sum((row[1] or 0) for row in run_rows)
-        if total_seen:
-            point, low, high = wilson(total, total_seen)
+        # Replacement versions are not payments in their own right; counting them in
+        # the denominator would deflate the rate by the length of the chains.
+        originals = total_seen - summary["edges"]
+        if originals > 0:
+            point, low, high = wilson(total, originals)
             lines += [
-                "Base rate of conflict among all transactions this collector saw:",
+                "Share of payments that were replaced at least once:",
                 "",
-                f"    {point * 100:.3f}% (95% CI {low * 100:.3f}-{high * 100:.3f}%, "
-                f"n={total_seen:,})",
+                f"    {point * 100:.2f}% (95% CI {low * 100:.2f}-{high * 100:.2f}%, "
+                f"n={originals:,})",
                 "",
-                "This is a rate over transactions relayed to this collector by its own",
-                "peers, not over all transactions broadcast on the network.",
+                f"The denominator is the {total_seen:,} transactions relayed to this",
+                f"collector minus the {summary['edges']:,} that were themselves",
+                "replacement versions of something already seen. This is a rate over",
+                "traffic reaching this collector from its own peers, not over all",
+                "transactions broadcast on the network.",
                 "",
             ]
 
