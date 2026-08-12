@@ -42,9 +42,11 @@ def sole_output_pair(prefix):
 
 
 def unclear_pair(prefix):
+    # two destinations shrink and together account for exactly what left the
+    # transaction, so which one is the change cannot be determined
     return (
-        tx(prefix + "1", ((MERCHANT, 100_000),), 0.0),
-        tx(prefix + "2", ((MERCHANT, 99_000),), 60.0, inputs=("zz" * 32 + ":9",)),
+        tx(prefix + "1", ((MERCHANT, 100_000), (CHANGE, 50_000)), 0.0),
+        tx(prefix + "2", ((MERCHANT, 60_000), (CHANGE, 49_800)), 60.0),
     )
 
 

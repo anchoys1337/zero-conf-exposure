@@ -105,6 +105,9 @@ def cmd_collect(args):
 
 
 def cmd_report(args):
+    import os
+
+    from zce.chart import render_verdict_chart
     from zce.report import render_findings, summarise_conflicts
 
     conn = db.connect(args.db)
@@ -113,9 +116,21 @@ def cmd_report(args):
         "SELECT id, seen, conflicts, unparsed FROM runs"
         " WHERE ended_at IS NOT NULL ORDER BY id"
     ).fetchall()
-    text = render_findings(summarise_conflicts(pairs), run_rows)
+    summary = summarise_conflicts(pairs)
+    text = render_findings(summary, run_rows)
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
+
+    # One file per theme: GitHub picks between them with a <picture> element, since
+    # its own light and dark pages need different steps of the same hues.
+    if summary["total"]:
+        os.makedirs(args.assets, exist_ok=True)
+        for mode in ("light", "dark"):
+            path = os.path.join(args.assets, f"verdicts-{mode}.svg")
+            with open(path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(render_verdict_chart(summary, mode))
+        print(f"Wrote verdict charts to {args.assets}/")
+
     conn.close()
     print(f"Wrote {args.out} from {len(pairs)} recorded conflicts")
     return 0
@@ -183,6 +198,9 @@ def main():
         "--db", default="data/replacements.sqlite", help="database path"
     )
     report.add_argument("--out", default="FINDINGS.md", help="output path")
+    report.add_argument(
+        "--assets", default="assets", help="directory for the generated charts"
+    )
     report.set_defaults(func=cmd_report)
 
     export = sub.add_parser(

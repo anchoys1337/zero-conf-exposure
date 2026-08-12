@@ -79,11 +79,24 @@ def test_recipient_cut_but_still_present():
     assert detail["reduced"][MERCHANT] == -90_000
 
 
-def test_differing_input_sets_are_unclear():
+def test_added_input_does_not_prevent_a_verdict():
+    # the replacement pulls in another coin to cover a higher fee; the merchant is
+    # untouched and the change grows, so nobody was harmed
     a = summary("a", INPUTS, ((MERCHANT, 100_000), (CHANGE, 50_000)))
     b = summary("b", INPUTS + OTHER_INPUTS, ((MERCHANT, 100_000), (CHANGE, 80_000)))
-    verdict, _ = classify(a, b)
-    assert verdict == UNCLEAR
+    verdict, detail = classify(a, b)
+    assert verdict == FEE_BUMP
+    assert detail["same_inputs"] is False
+    # the fee cannot be derived once the coins differ, so it is not claimed
+    assert detail["fee_delta"] is None
+
+
+def test_added_input_still_catches_a_cut_recipient():
+    a = summary("a", INPUTS, ((MERCHANT, 100_000), (CHANGE, 50_000)))
+    b = summary("b", INPUTS + OTHER_INPUTS, ((MERCHANT, 10_000), (CHANGE, 170_000)))
+    verdict, detail = classify(a, b)
+    assert verdict == RECIPIENT_REDUCED
+    assert detail["reduced"][MERCHANT] == -90_000
 
 
 def test_fee_spread_across_two_outputs_is_unclear_not_assumed_benign():

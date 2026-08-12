@@ -95,6 +95,11 @@ The dataset produced by a real run is committed under `data/`, so every figure i
 From a single three-hour mainnet run in August 2026: 100,738 transactions observed,
 2,950 replacement episodes detected.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/verdicts-dark.svg">
+  <img alt="Replacement episodes by verdict" src="assets/verdicts-light.svg">
+</picture>
+
 **3.58%** of payments were replaced at least once (95% CI 3.45–3.70%, n=82,509).
 
 Of the episodes whose effect could be determined, **15.2%** reduced or removed a payment
