@@ -2,6 +2,7 @@ from zce.classify import (
     FEE_BUMP,
     FULL_CANCEL,
     RECIPIENT_REDUCED,
+    SOLE_OUTPUT_MOVED,
     UNCLEAR,
     TxSummary,
     classify,
@@ -30,8 +31,34 @@ def test_plain_fee_bump_is_not_recipient_affecting():
 
 
 def test_full_cancel_when_no_original_destination_survives():
+    # the original paid two distinct destinations, so change and recipient were
+    # distinguishable; both vanishing is a strong signal
     a = summary("a", INPUTS, ((MERCHANT, 100_000), (CHANGE, 50_000)))
     b = summary("b", INPUTS, ((ATTACKER, 149_000),))
+    verdict, _ = classify(a, b)
+    assert verdict == FULL_CANCEL
+
+
+def test_single_destination_moving_address_is_not_judged():
+    # one output on each side: the destination could be the sender's own address, so
+    # a fee bump with address rotation is indistinguishable from a redirect
+    a = summary("a", INPUTS, ((MERCHANT, 150_000),))
+    b = summary("b", INPUTS, ((ATTACKER, 149_500),))
+    verdict, _ = classify(a, b)
+    assert verdict == SOLE_OUTPUT_MOVED
+
+
+def test_single_destination_paid_twice_still_counts_as_one():
+    # two outputs to the same script is still a single destination
+    a = summary("a", INPUTS, ((MERCHANT, 100_000), (MERCHANT, 50_000)))
+    b = summary("b", INPUTS, ((ATTACKER, 149_500),))
+    verdict, _ = classify(a, b)
+    assert verdict == SOLE_OUTPUT_MOVED
+
+
+def test_many_destinations_dropped_for_one_new_is_full_cancel():
+    a = summary("a", INPUTS, ((MERCHANT, 90_000), (OTHER, 30_000), (CHANGE, 30_000)))
+    b = summary("b", INPUTS, ((ATTACKER, 149_500),))
     verdict, _ = classify(a, b)
     assert verdict == FULL_CANCEL
 

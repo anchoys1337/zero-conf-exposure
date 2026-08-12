@@ -1,4 +1,9 @@
-from zce.classify import FEE_BUMP, RECIPIENT_REDUCED, TxSummary
+from zce.classify import (
+    FEE_BUMP,
+    RECIPIENT_REDUCED,
+    SOLE_OUTPUT_MOVED,
+    TxSummary,
+)
 from zce.report import render_findings, summarise_conflicts
 
 MERCHANT = "0014" + "11" * 20
@@ -31,11 +36,32 @@ def test_counts_each_verdict():
     assert summary["total"] == 3
 
 
+SOLE_OUTPUT_PAIR = pair(((MERCHANT, 150_000),), ((CHANGE, 149_500),))
+
+
 def test_headline_excludes_unclear_from_the_denominator():
     summary = summarise_conflicts([FEE_BUMP_PAIR, HARMFUL_PAIR, UNCLEAR_PAIR])
     assert summary["total"] == 3
     assert summary["classified"] == 2
     assert summary["harmful"] == 1
+
+
+def test_sole_output_moves_are_kept_out_of_the_headline():
+    summary = summarise_conflicts([FEE_BUMP_PAIR, HARMFUL_PAIR, SOLE_OUTPUT_PAIR])
+    assert summary["verdicts"][SOLE_OUTPUT_MOVED] == 1
+    assert summary["total"] == 3
+    assert summary["classified"] == 2
+    assert summary["harmful"] == 1
+    assert summary["undecided"] == 1
+
+
+def test_render_explains_why_sole_output_moves_are_excluded():
+    text = render_findings(
+        summarise_conflicts([FEE_BUMP_PAIR, HARMFUL_PAIR, SOLE_OUTPUT_PAIR]),
+        run_rows=[],
+    )
+    assert "left undecided" in text
+    assert "has no change" in text
 
 
 def test_records_time_to_replacement():
@@ -53,7 +79,7 @@ def test_render_states_bounds_when_some_are_unclear():
     text = render_findings(
         summarise_conflicts([FEE_BUMP_PAIR, HARMFUL_PAIR, UNCLEAR_PAIR]), run_rows=[]
     )
-    assert "could not be classified" in text
+    assert "could not be resolved" in text
     assert "33.3%" in text and "66.7%" in text
 
 

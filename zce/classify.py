@@ -12,6 +12,7 @@ from dataclasses import dataclass
 FEE_BUMP = "fee_bump"
 FULL_CANCEL = "full_cancel"
 RECIPIENT_REDUCED = "recipient_reduced"
+SOLE_OUTPUT_MOVED = "sole_output_moved"
 UNCLEAR = "unclear"
 
 
@@ -70,6 +71,13 @@ def classify(a, b):
         return UNCLEAR, detail
 
     if not survivors:
+        # A transaction paying a single destination has no change output, so its lone
+        # output is as likely to be the sender's own address as a recipient's. When
+        # both sides look like that, a wallet raising the fee and rotating to a fresh
+        # address is indistinguishable from a payment being redirected. Counted
+        # separately rather than assumed to be either.
+        if len(a_totals) == 1 and len(b_totals) == 1:
+            return SOLE_OUTPUT_MOVED, detail
         return FULL_CANCEL, detail
 
     if not reduced:

@@ -56,13 +56,25 @@ total output value — arithmetic over the two transactions alone.
 | Verdict | Condition | Reading |
 |---|---|---|
 | `fee_bump` | One destination shrank by exactly the fee increase, and every other was preserved or grew | The change absorbed a higher fee. No recipient lost anything. |
-| `full_cancel` | No destination from A appears in B at all | Every original recipient was dropped. |
+| `full_cancel` | A paid two or more distinct destinations and none of them appears in B | Every original recipient was dropped. |
 | `recipient_reduced` | A destination lost value beyond what fee accounting explains | A payment was cut or removed while others were kept. |
-| `unclear` | The two spend different coins, or several destinations shrank by exactly the fee in total | Not counted as either. Which output was change cannot be determined. |
+| `sole_output_moved` | A and B each pay a single destination, and it changed | Undecidable. See below. |
+| `unclear` | The two spend different coins, or several destinations shrank by exactly the fee in total | Undecidable. Which output was change cannot be determined. |
 
-The `unclear` bucket is reported as its own line, never folded into the favourable side,
-and the headline figure is published alongside the range it would take if every unclear
-case fell one way or the other.
+The last two are excluded from the headline figure in both directions, and the report
+publishes the range the figure would take if every undecided case fell one way or the
+other.
+
+`sole_output_moved` deserves its own explanation, because it was originally counted as a
+cancellation and that turned out to be wrong. A transaction paying a single destination
+has no change output, so there is nothing to compare against and no way to tell whether
+that destination belongs to a recipient or to the sender. A wallet raising the fee on a
+sweep and rotating to a fresh address produces exactly the same pattern as a payment
+being redirected: one output before, one output after, a different script, and a value
+drop equal to the fee increase. In the first run of the collector every single
+observation in this category had a fee increase of a few hundred satoshis, which is what
+a fee bump looks like and not what a theft looks like. Counting them as harmful roughly
+doubled the headline figure on no evidence, so they are now counted as neither.
 
 ## Data
 
@@ -105,7 +117,14 @@ lands on a single output. Batch payments, CoinJoin, and payjoin all break that
 assumption, as does any wallet that spreads a fee across several outputs. Those cases
 fall into `unclear` by construction rather than being guessed at, which is why that
 bucket is reported rather than hidden — but it does mean the classifiable subset is not
-a random sample of all replacements.
+a random sample of all replacements. Single-destination transactions are excluded for
+the same reason and are the larger exclusion of the two.
+
+**The headline is a proportion of the decidable cases only.** Roughly a sixth of
+observed replacements land in a bucket the rule declines to judge. If those cases differ
+systematically from the ones it can judge — and there is no reason to assume they do not
+— the published figure does not describe them. The report states the bounds, and the
+bounds are wide.
 
 **One known false positive.** If value moves from the change output to a recipient while
 the fee also rises, the rule can record `recipient_reduced` even though no recipient lost

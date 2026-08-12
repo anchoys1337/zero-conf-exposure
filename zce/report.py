@@ -6,13 +6,23 @@ from zce.classify import (
     FEE_BUMP,
     FULL_CANCEL,
     RECIPIENT_REDUCED,
+    SOLE_OUTPUT_MOVED,
     UNCLEAR,
     classify,
 )
 from zce.stats import format_proportion, wilson
 
-VERDICT_ORDER = (FEE_BUMP, FULL_CANCEL, RECIPIENT_REDUCED, UNCLEAR)
+VERDICT_ORDER = (
+    FEE_BUMP,
+    FULL_CANCEL,
+    RECIPIENT_REDUCED,
+    SOLE_OUTPUT_MOVED,
+    UNCLEAR,
+)
 HARMFUL_VERDICTS = (FULL_CANCEL, RECIPIENT_REDUCED)
+# Neither counted as harmful nor as benign: these are the cases the rule declines to
+# judge, and folding them either way would overstate what the data supports.
+UNDECIDED_VERDICTS = (SOLE_OUTPUT_MOVED, UNCLEAR)
 
 
 def summarise_conflicts(pairs):
@@ -24,13 +34,15 @@ def summarise_conflicts(pairs):
         verdicts[verdict] += 1
         seconds.append(replacement.first_seen - original.first_seen)
 
-    classified = sum(verdicts[name] for name in VERDICT_ORDER if name != UNCLEAR)
+    undecided = sum(verdicts[name] for name in UNDECIDED_VERDICTS)
+    classified = len(pairs) - undecided
     harmful = sum(verdicts[name] for name in HARMFUL_VERDICTS)
     return {
         "verdicts": verdicts,
         "total": len(pairs),
         "classified": classified,
         "harmful": harmful,
+        "undecided": undecided,
         "seconds_to_replacement": seconds,
     }
 
@@ -40,7 +52,7 @@ def render_findings(summary, run_rows):
     total = summary["total"]
     classified = summary["classified"]
     harmful = summary["harmful"]
-    unclear = summary["verdicts"][UNCLEAR]
+    undecided = summary["undecided"]
 
     lines = [
         "# Findings",
@@ -57,13 +69,22 @@ def render_findings(summary, run_rows):
         "",
     ]
 
-    if unclear:
+    if undecided:
         low = harmful / total if total else 0.0
-        high = (harmful + unclear) / total if total else 0.0
+        high = (harmful + undecided) / total if total else 0.0
+        sole = summary["verdicts"][SOLE_OUTPUT_MOVED]
+        unclear = summary["verdicts"][UNCLEAR]
         lines += [
-            f"{unclear} of {total} replacements could not be classified from output",
-            "arithmetic alone. Assigning all of them to one side or the other bounds",
-            f"the figure between {low * 100:.1f}% and {high * 100:.1f}%.",
+            f"{undecided} of {total} replacements are left undecided: {sole} moved a",
+            f"lone output to a different address, and {unclear} could not be resolved",
+            "from output arithmetic alone. Assigning all of them to one side or the",
+            f"other bounds the figure between {low * 100:.1f}% and {high * 100:.1f}%.",
+            "",
+            "A transaction with one output has no change, so its destination cannot be",
+            "told apart from the sender's own address. A wallet raising the fee and",
+            "rotating to a fresh address looks exactly like a payment being redirected.",
+            "Counting those as harmful would inflate the headline figure, so they are",
+            "excluded from it in both directions.",
             "",
         ]
 
