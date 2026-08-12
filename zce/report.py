@@ -12,6 +12,11 @@ from zce.classify import (
 )
 from zce.stats import format_proportion, wilson
 
+# GitHub rewrites relative paths for markdown image syntax but leaves them alone
+# inside raw HTML, and theme-specific images need raw HTML. An absolute raw URL is
+# the only form that resolves in a rendered README.
+ASSET_BASE = "https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets"
+
 VERDICT_ORDER = (
     FEE_BUMP,
     FULL_CANCEL,
@@ -91,7 +96,7 @@ def summarise_conflicts(pairs):
     }
 
 
-def render_findings(summary, run_rows):
+def render_findings(summary, run_rows, asset_base=ASSET_BASE):
     """Render FINDINGS.md. Every proportion carries its sample size and interval."""
     total = summary["total"]
     classified = summary["classified"]
@@ -122,10 +127,10 @@ def render_findings(summary, run_rows):
             f"| Left unjudged | {undecided / total * 100:.1f}% |",
             "",
             "<picture>",
-            '  <source media="(prefers-color-scheme: dark)"'
-            ' srcset="assets/verdicts-dark.svg">',
-            '  <img alt="Replacement episodes by verdict"'
-            ' src="assets/verdicts-light.svg">',
+            '  <source media="(prefers-color-scheme: dark)" '
+            f'srcset="{asset_base}/verdicts-dark.svg">',
+            '  <img alt="Replacement episodes by verdict" '
+            f'src="{asset_base}/verdicts-light.svg">',
             "</picture>",
             "",
             "## What this means",

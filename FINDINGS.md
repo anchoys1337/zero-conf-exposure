@@ -13,8 +13,8 @@ dataset and can be regenerated from it.
 | Left unjudged | 5.0% |
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/verdicts-dark.svg">
-  <img alt="Replacement episodes by verdict" src="assets/verdicts-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets/verdicts-dark.svg">
+  <img alt="Replacement episodes by verdict" src="https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets/verdicts-light.svg">
 </picture>
 
 ## What this means

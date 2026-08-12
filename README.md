@@ -96,19 +96,19 @@ From a single three-hour mainnet run in August 2026: 100,738 transactions observ
 2,950 replacement episodes detected.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/verdicts-dark.svg">
-  <img alt="Replacement episodes by verdict" src="assets/verdicts-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets/verdicts-dark.svg">
+  <img alt="Replacement episodes by verdict" src="https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets/verdicts-light.svg">
 </picture>
 
 **3.58%** of payments were replaced at least once (95% CI 3.45–3.70%, n=82,509).
 
-Of the episodes whose effect could be determined, **15.2%** reduced or removed a payment
-to a recipient rather than merely raising the fee (95% CI 13.8–16.8%, n=2,266). Just
-under a quarter of episodes could not be determined either way; if every one of them fell
-to the same side, the figure would sit between 11.7% and 34.9%.
+Of the episodes whose effect could be determined, **14.4%** reduced or removed a payment
+to a recipient rather than merely raising the fee (95% CI 13.1–15.7%, n=2,802). One
+episode in twenty could not be determined either way; if every one of them fell to the
+same side, the figure would sit between 13.7% and 18.7%.
 
 Two things stand out beyond the headline. Replacement is overwhelmingly benign in
-intent — nearly two thirds of episodes are plain fee increases where no recipient loses
+intent — four episodes in five are plain fee increases where no recipient loses
 anything. And replacement is not a single act: the median episode involved two
 replacements, over half involved more than one, and the longest chain ran to 165
 consecutive versions of one transaction.
