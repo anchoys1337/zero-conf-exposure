@@ -55,12 +55,13 @@ THEMES = {
 FONT = 'system-ui,-apple-system,"Segoe UI",sans-serif'
 
 WIDTH = 760
-LABEL_X = 176
-BAR_X = 188
-BAR_MAX = 400
+PAD = 18
+LABEL_X = 194
+BAR_X = 206
+BAR_MAX = 386
 ROW_HEIGHT = 34
 BAR_HEIGHT = 20
-TOP = 76
+TOP = 84
 
 
 def _bar_path(x, y, width, height, radius):
@@ -94,23 +95,28 @@ def render_verdict_chart(summary, mode="light"):
         f'<desc id="chart-desc">Of {total:,} replacement episodes, '
         + ", ".join(f"{count:,} were {name}" for name, count in rows)
         + ".</desc>",
-        # No background rectangle: the page supplies it. GitHub ships several dark
-        # themes with different surfaces, and painting one of them would put a
-        # mismatched panel behind the chart on the others. The colours were validated
-        # against the nominal surfaces recorded in THEMES.
-        f'<text x="0" y="22" font-size="15" font-weight="600" '
+        # An explicit surface, not a transparent background. The chart is referenced
+        # with plain markdown image syntax so that GitHub resolves the path itself --
+        # theme-specific images need raw HTML, whose relative paths GitHub does not
+        # rewrite, which is what broke the first attempt. Without theme switching the
+        # figure has to carry its own surface, or its text would be unreadable on
+        # whichever theme it was not drawn for.
+        f'<rect width="{WIDTH}" height="{height}" rx="6" fill="{theme["surface"]}"/>',
+        f'<rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{height - 1}" rx="6" '
+        f'fill="none" stroke="{theme["axis"]}" stroke-width="1"/>',
+        f'<text x="{PAD}" y="32" font-size="15" font-weight="600" '
         f'fill="{theme["primary"]}">Replacement episodes by verdict</text>',
-        f'<text x="0" y="42" font-size="12.5" fill="{theme["secondary"]}">'
+        f'<text x="{PAD}" y="52" font-size="12.5" fill="{theme["secondary"]}">'
         f"{total:,} episodes observed on mainnet over three hours</text>",
     ]
 
     # Legend: three groups, always present, so identity is never colour alone.
-    x = 0
+    x = PAD
     for group in GROUP_ORDER:
         colour = theme["series"][group]
-        out.append(f'<rect x="{x}" y="55" width="9" height="9" rx="2" fill="{colour}"/>')
+        out.append(f'<rect x="{x}" y="65" width="9" height="9" rx="2" fill="{colour}"/>')
         out.append(
-            f'<text x="{x + 14}" y="64" font-size="12" '
+            f'<text x="{x + 14}" y="74" font-size="12" '
             f'fill="{theme["secondary"]}">{group}</text>'
         )
         x += 20 + int(len(group) * 6.4)
@@ -139,7 +145,8 @@ def render_verdict_chart(summary, mode="light"):
         f'stroke="{theme["axis"]}" stroke-width="1"/>'
     )
     out.append(
-        f'<text x="0" y="{baseline_y + 22}" font-size="11.5" fill="{theme["muted"]}">'
+        f'<text x="{PAD}" y="{baseline_y + 24}" font-size="11.5" '
+        f'fill="{theme["muted"]}">'
         "An episode is one payment and every replacement of it, compared end to end."
         "</text>"
     )

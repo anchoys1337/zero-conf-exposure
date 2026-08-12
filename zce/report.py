@@ -13,9 +13,9 @@ from zce.classify import (
 from zce.stats import format_proportion, wilson
 
 # GitHub rewrites relative paths for markdown image syntax but leaves them alone
-# inside raw HTML, and theme-specific images need raw HTML. An absolute raw URL is
-# the only form that resolves in a rendered README.
-ASSET_BASE = "https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets"
+# inside raw HTML. Plain markdown with a relative path is therefore the one form
+# that resolves without hardcoding the repository's own URL into its output.
+ASSET_BASE = "assets"
 
 VERDICT_ORDER = (
     FEE_BUMP,
@@ -126,12 +126,7 @@ def render_findings(summary, run_rows, asset_base=ASSET_BASE):
             f"| Only the fee changed | {benign / total * 100:.1f}% |",
             f"| Left unjudged | {undecided / total * 100:.1f}% |",
             "",
-            "<picture>",
-            '  <source media="(prefers-color-scheme: dark)" '
-            f'srcset="{asset_base}/verdicts-dark.svg">',
-            '  <img alt="Replacement episodes by verdict" '
-            f'src="{asset_base}/verdicts-light.svg">',
-            "</picture>",
+            f"![Replacement episodes by verdict]({asset_base}/verdicts.svg)",
             "",
             "## What this means",
             "",

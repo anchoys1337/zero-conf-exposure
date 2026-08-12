@@ -12,10 +12,7 @@ dataset and can be regenerated from it.
 | Only the fee changed | 81.3% |
 | Left unjudged | 5.0% |
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets/verdicts-dark.svg">
-  <img alt="Replacement episodes by verdict" src="https://raw.githubusercontent.com/Echist/zero-conf-exposure/main/assets/verdicts-light.svg">
-</picture>
+![Replacement episodes by verdict](assets/verdicts.svg)
 
 ## What this means
 

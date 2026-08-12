@@ -121,15 +121,15 @@ def cmd_report(args):
     with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
 
-    # One file per theme: GitHub picks between them with a <picture> element, since
-    # its own light and dark pages need different steps of the same hues.
+    # A single figure carrying its own surface, referenced from markdown with a
+    # relative path. Theme-specific images would need a <picture> element, and GitHub
+    # leaves relative paths inside raw HTML unrewritten, so those links break.
     if summary["total"]:
         os.makedirs(args.assets, exist_ok=True)
-        for mode in ("light", "dark"):
-            path = os.path.join(args.assets, f"verdicts-{mode}.svg")
-            with open(path, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(render_verdict_chart(summary, mode))
-        print(f"Wrote verdict charts to {args.assets}/")
+        path = os.path.join(args.assets, "verdicts.svg")
+        with open(path, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(render_verdict_chart(summary, args.chart_mode))
+        print(f"Wrote {path}")
 
     conn.close()
     print(f"Wrote {args.out} from {len(pairs)} recorded conflicts")
@@ -199,7 +199,13 @@ def main():
     )
     report.add_argument("--out", default="FINDINGS.md", help="output path")
     report.add_argument(
-        "--assets", default="assets", help="directory for the generated charts"
+        "--assets", default="assets", help="directory for the generated chart"
+    )
+    report.add_argument(
+        "--chart-mode",
+        default="light",
+        choices=("light", "dark"),
+        help="palette the chart carries; it supplies its own surface either way",
     )
     report.set_defaults(func=cmd_report)
 
