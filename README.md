@@ -29,7 +29,7 @@ by `python -m zce report`.
 
 ## Why this exists
 
-A companion project, [btc-rbf-cancel](https://github.com/Echist/btc-rbf-cancel), shows
+A companion project, [btc-rbf-cancel](https://github.com/anchoys1337/btc-rbf-cancel), shows
 how an unconfirmed transaction is displaced: re-spend its coins at a higher fee and the
 original vanishes without trace. It demonstrates that the window exists. It measures
 nothing.
